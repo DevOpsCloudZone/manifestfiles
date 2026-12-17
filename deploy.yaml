@@ -25,7 +25,7 @@ spec:
               memory: "256Mi"
             limits:
               cpu: "500m"
-              memory: "Gi"
+              memory: "1Gi"
           envFrom:
             - configMapRef:
                 name: bank-config
