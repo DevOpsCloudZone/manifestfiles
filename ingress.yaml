@@ -4,9 +4,9 @@ kind: Ingress
 metadata:
   name: bank-ingress
   namespace: default
-  annotations:
-    nginx.ingress.kubernetes.io/rewrite-target: /
+
 spec:
+  ingressClassName: nginx
   rules:
     - http:
         paths:
