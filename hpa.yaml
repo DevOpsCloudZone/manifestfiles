@@ -18,3 +18,7 @@ spec:
         target:
           type: Utilization
           averageUtilization: 50
+# install metrics server for hpa
+# kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/latest/download/components.yaml
+# kubectl -n kube-system rollout status deploy/metrics-server
+# kubectl top pods
