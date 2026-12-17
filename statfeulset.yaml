@@ -1,0 +1,65 @@
+---
+# Headless service the StatefulSet needs (gives pods stable DNS:
+# bank-statefulset-0.bank-mysql-headless.default.svc.cluster.local)
+apiVersion: v1
+kind: Service
+metadata:
+  name: bank-mysql-headless
+  namespace: default
+spec:
+  clusterIP: None
+  selector:
+    app: db
+  ports:
+    - name: mysql
+      port: 3306
+      targetPort: 3306
+
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: bank-statefulset
+  namespace: default
+spec:
+  serviceName: bank-mysql-headless   # was bank-service (which selects the app pods, not the DB)
+  replicas: 1                        # 3 standalone MySQL pods are 3 separate databases, not a cluster
+  selector:
+    matchLabels:
+      app: db
+  template:
+    metadata:
+      labels:
+        app: db
+    spec:
+      containers:
+        - name: bank-container
+          image: 202823104682.dkr.ecr.us-east-1.amazonaws.com/bloodbank:db
+          ports:
+            - name: mysql
+              containerPort: 3306
+              protocol: TCP
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "512Mi"
+            limits:
+              cpu: "500m"
+              memory: "1Gi"
+          envFrom:
+            - secretRef:
+                name: bank-secret
+          volumeMounts:
+            - name: bank-persistent-storage
+              mountPath: /var/lib/mysql
+              subPath: mysql   # new ext4 EBS volume has lost+found; MySQL init refuses a non-empty datadir
+  volumeClaimTemplates:
+    - metadata:
+        name: bank-persistent-storage
+      spec:
+        storageClassName: bank-storage
+        accessModes:
+          - ReadWriteOnce
+        resources:
+          requests:
+            storage: 1Gi
